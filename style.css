@@ -1,0 +1,62 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  height: 100%;
+  background: #0a0610;
+  overflow: hidden;
+  font-family: "Courier New", monospace;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 40%, #1d1029 0%, #07040e 70%);
+}
+#wrap { position: relative; }
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  width: min(100vw, calc((100vh - 8px) * 2.1428));
+  height: auto;
+  box-shadow: 0 0 0 2px #6b4a1a, 0 0 40px 6px rgba(0, 0, 0, .8), 0 0 90px 10px rgba(120, 70, 20, .12);
+  background: #000;
+}
+/* scanline CRT */
+#wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, .18) 0px,
+    rgba(0, 0, 0, .18) 1px,
+    rgba(0, 0, 0, 0) 1px,
+    rgba(0, 0, 0, 0) 3px);
+  mix-blend-mode: multiply;
+}
+
+/* touch pad */
+#pad { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  #pad {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 4px 10px;
+  }
+  .padrow { display: flex; gap: 6px; }
+  #pad button {
+    width: 52px; height: 46px;
+    font: bold 11px "Courier New", monospace;
+    color: #e8d9b0;
+    background: linear-gradient(#3a2a1c, #241a12);
+    border: 2px solid #6b4a1a;
+    border-radius: 6px;
+  }
+  #pad button:active { background: #6b4a1a; }
+  canvas { width: min(100vw, calc((100vh - 120px) * 2.1428)); }
+}
