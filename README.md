@@ -1,7 +1,19 @@
 # Prince of Persia — Le Sabbie del Tempo
 
+**[▶ Giocali su GitHub Pages](https://frotman.github.io/prince-of-persia-redux/)**
+
 Platform d'azione in stile *Prince of Persia* classico, scritto in JavaScript puro
 su canvas. Nessuna immagine esterna: tutta la grafica e l'audio sono procedurali.
+
+![Title screen](docs/screenshots/title.png)
+
+## Le tre ambientazioni
+
+| | |
+|---|---|
+| ![Capitolo 1](docs/screenshots/livello-1-cortile.png) | **1. IL CORTILE DEL TEMPIO** — cortile esterno, bordi e risalite, la leva che apre il cancello. |
+| ![Capitolo 2](docs/screenshots/livello-2.png) | **2. IL CORRIDOIO DELLE LANCE** — dardi, fuoco, fossato, blocco da spingere sulla piastra. |
+| ![Capitolo 3](docs/screenshots/livello-3.png) | **3. LA TORRE DEL VISIR** — guardia, cancello, scalata a ripiani fino all'uscita. |
 
 ## Avvio
 
@@ -81,7 +93,10 @@ morte/respawn e il completamento dei tre livelli con un bot.
 node tests/sim.js
 ```
 
-Ultimo esito: **31 pass, 0 fail**.
+Ultimo esito: **35 pass, 0 fail**.
+
+La stessa suite gira su CI a ogni push su `main` e su ogni pull request
+(`.github/workflows/test.yml`).
 
 ## Struttura
 
@@ -96,4 +111,17 @@ src/traps.js    cancelli, leve, piastre, blocchi, punte, dardi, fuoco
 src/render.js   renderer pixel-art procedurale + HUD e schermate
 src/main.js     stato di gioco, loop a passo fisso, camera, API di test
 tests/sim.js    suite headless
+docs/screenshots/  schermate del README
 ```
+
+## Colophon
+
+Gioco scritto interamente da agente AI: modello **halogen-qwen3.8-flash-next**
+su **bosgame**, con **AI Toolbox Cockpit**.
+
+## Nota
+
+Omaggio non commerciale al platform a cui si ispira: nessun asset, sprite,
+livello o musica dell'originale e' stato usato o copiato. Grafica disegnata
+interamente a runtime con primitive di canvas, audio sintetizzato con WebAudio.
+Nessuna affiliazione con i detentori del marchio.
