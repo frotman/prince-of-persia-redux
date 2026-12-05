@@ -19,6 +19,103 @@ const C = {
 function px(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x | 0, y | 0, Math.max(1, w | 0), Math.max(1, h | 0)); }
 function rectO(x, y, w, h, col) { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect((x | 0) + 0.5, (y | 0) + 0.5, (w | 0) - 1, (h | 0) - 1); }
 
+/* ------------------------------------------------------------------ */
+/* Palette "persiana": blu oltremare, rosso lacca, oro. Ispirata alle   */
+/* cornici dell'originale (fregio a motivi ripetuti, angoli d'oro).     */
+/* ------------------------------------------------------------------ */
+const ORN = {
+  navy: '#1e1c72', navyD: '#131148', navyL: '#33309c',
+  red: '#a32a16', redD: '#6b1408', redL: '#cf5230',
+  gold: '#d8a72a', goldL: '#f2ce6a', goldD: '#8a6210',
+  cream: '#f2e4c0', ink: '#0b0710',
+};
+const ORN_W = 10;
+function ornStar(cx, cy, col) { px(cx - 1, cy - 3, 3, 7, col); px(cx - 3, cy - 1, 7, 3, col); }
+function ornDiamond(cx, cy, col) { px(cx - 1, cy - 2, 3, 5, col); px(cx - 2, cy - 1, 5, 3, col); }
+function ornCorner(x, y) {
+  px(x, y, ORN_W, ORN_W, ORN.goldD);
+  px(x + 1, y + 1, ORN_W - 2, ORN_W - 2, ORN.gold);
+  ornDiamond(x + 5, y + 5, ORN.red);
+  px(x + 4, y + 4, 3, 3, ORN.redL);
+  px(x + 5, y + 5, 1, 1, ORN.goldL);
+}
+/* Cornice ornata: banda ORN_W px con motivi alternati e angoli d'oro.
+   Restituisce il riquadro interno utile. */
+function ornateFrame(x, y, w, h, inner) {
+  const B = ORN_W;
+  px(x, y, w, h, ORN.redD);
+  for (let i = 0; (i + 1) * B <= w; i++) {
+    const bx = x + i * B, alt = i % 2 === 0;
+    for (const by of [y, y + h - B]) {
+      px(bx, by, B, B, alt ? ORN.navy : ORN.red);
+      if (alt) ornStar(bx + 5, by + 5, ORN.gold); else ornDiamond(bx + 5, by + 5, ORN.goldL);
+      px(bx, by, 1, B, ORN.goldD);
+      px(bx + B - 1, by, 1, B, 'rgba(0,0,0,0.35)');
+    }
+  }
+  for (let j = 1; (j + 1) * B <= h - B; j++) {
+    const by = y + j * B, alt = j % 2 === 0;
+    for (const bx of [x, x + w - B]) {
+      px(bx, by, B, B, alt ? ORN.red : ORN.navy);
+      if (alt) ornDiamond(bx + 5, by + 5, ORN.goldL); else ornStar(bx + 5, by + 5, ORN.gold);
+      px(bx, by, B, 1, ORN.goldD);
+    }
+  }
+  ornCorner(x, y); ornCorner(x + w - B, y); ornCorner(x, y + h - B); ornCorner(x + w - B, y + h - B);
+  const ix = x + B, iy = y + B, iw = w - 2 * B, ih = h - 2 * B;
+  px(ix, iy, iw, ih, inner || ORN.navy);
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  for (let yy = iy; yy < iy + ih; yy += 2) {
+    for (let xx = ix + ((yy >> 1) % 2 ? 1 : 0); xx < ix + iw; xx += 2) ctx.fillRect(xx, yy, 1, 1);
+  }
+  rectO(ix - 0.5, iy - 0.5, iw + 1, ih + 1, ORN.gold);
+  rectO(x - 1.5, y - 1.5, w + 3, h + 3, ORN.goldD);
+  return { x: ix, y: iy, w: iw, h: ih };
+}
+/* Arco a sesto acuto (perlucido): usato come finestra e come cornice. */
+function pointedArch(cx, topY, w, baseY) {
+  const hw = w / 2, sh = topY + hw * 0.62;
+  ctx.beginPath();
+  ctx.moveTo(cx - hw, baseY);
+  ctx.lineTo(cx - hw, sh);
+  ctx.quadraticCurveTo(cx - hw, topY, cx, topY);
+  ctx.quadraticCurveTo(cx + hw, topY, cx + hw, sh);
+  ctx.lineTo(cx + hw, baseY);
+  ctx.closePath();
+}
+function dome(cx, base, r, col) {
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(cx - r, base);
+  ctx.quadraticCurveTo(cx - r, base - r * 1.15, cx, base - r * 1.55);
+  ctx.quadraticCurveTo(cx + r, base - r * 1.15, cx + r, base);
+  ctx.closePath(); ctx.fill();
+}
+function minaret(x, base, h, w, col) {
+  px(x - w / 2, base - h, w, h, col);
+  px(x - w, base - h + 5, w * 2, 2, col);
+  dome(x, base - h, w * 0.85, col);
+}
+/* Sagoma di palazzo con cupole e minareti: il fondale della title. */
+function drawPalace(cx, base, col) {
+  minaret(cx - 96, base, 66, 7, col);
+  minaret(cx + 96, base, 66, 7, col);
+  minaret(cx - 60, base, 42, 5, col);
+  minaret(cx + 60, base, 42, 5, col);
+  px(cx - 34, base - 22, 68, 22, col);
+  dome(cx, base - 22, 27, col);
+  px(cx - 1, base - 66, 2, 6, col);
+  dome(cx - 46, base - 8, 13, col); px(cx - 57, base - 10, 22, 10, col);
+  dome(cx + 46, base - 8, 13, col); px(cx + 35, base - 10, 22, 10, col);
+  px(cx - 104, base - 6, 208, 6, col);
+  ctx.fillStyle = 'rgba(255,214,150,0.10)';
+  ctx.beginPath();
+  ctx.moveTo(cx - 27, base - 22);
+  ctx.quadraticCurveTo(cx - 27, base - 50, cx, base - 63);
+  ctx.lineTo(cx, base - 22);
+  ctx.closePath(); ctx.fill();
+}
+
 /* ---------------- sfondo ---------------- */
 const stars = [];
 function ensureStars() {
@@ -27,26 +124,48 @@ function ensureStars() {
 }
 function drawSky(t) {
   const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, '#150d28'); g.addColorStop(0.5, '#2c1836'); g.addColorStop(1, '#5a2f2c');
+  g.addColorStop(0, '#090620'); g.addColorStop(0.34, '#1d1246');
+  g.addColorStop(0.66, '#4c2450'); g.addColorStop(1, '#8f4a30');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  /* fascia lattea appena accennata */
+  ctx.fillStyle = 'rgba(190,180,255,0.045)';
+  ctx.save(); ctx.translate(VW * 0.5, 60); ctx.rotate(-0.42);
+  ctx.fillRect(-VW, -16, VW * 2, 32); ctx.restore();
   for (const s of stars) {
     const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.4 + s.t));
     px(s.x - cam.x * 0.02, s.y, s.s, s.s, 'rgba(255,240,205,' + (0.25 + 0.5 * a).toFixed(2) + ')');
   }
   const mx = 92 - cam.x * 0.04, my = 44;
-  ctx.fillStyle = 'rgba(242,226,176,0.10)';
-  ctx.beginPath(); ctx.arc(mx, my, 17, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#f2e2b0';
+  const halo = ctx.createRadialGradient(mx, my, 4, mx, my, 40);
+  halo.addColorStop(0, 'rgba(242,226,176,0.26)'); halo.addColorStop(1, 'rgba(242,226,176,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#f6e8bc';
   ctx.beginPath(); ctx.arc(mx, my, 10, 0, 6.2832); ctx.fill();
   ctx.fillStyle = 'rgba(160,140,96,0.45)';
   ctx.beginPath(); ctx.arc(mx - 3, my - 2, 2.5, 0, 6.2832); ctx.fill();
   ctx.beginPath(); ctx.arc(mx + 3, my + 4, 1.8, 0, 6.2832); ctx.fill();
   ctx.beginPath(); ctx.arc(mx + 2, my - 5, 1.4, 0, 6.2832); ctx.fill();
+  /* citta lontana all'orizzonte */
+  skyline(40 - cam.x * 0.07, 170, '#2a1740');
+  skyline(300 - cam.x * 0.07, 172, '#251439');
   // piramidi
   mountain(150 - cam.x * 0.10, 176, 200, 84, '#241531');
   mountain(360 - cam.x * 0.06, 186, 150, 62, '#1d1029');
-  dunes(cam.x * 0.22, 196, '#3a2038');
-  dunes(cam.x * 0.40, 216, '#432630');
+  dunes(cam.x * 0.22, 196, '#3a2038', 'rgba(255,186,120,0.16)');
+  dunes(cam.x * 0.40, 216, '#432630', 'rgba(255,170,110,0.12)');
+}
+/* Skyline di cupole e minareti in lontananza. */
+function skyline(off, base, col) {
+  const span = 260;
+  for (let k = -1; k <= Math.ceil(VW / span) + 1; k++) {
+    const bx = ((off % span) + span) % span + k * span;
+    px(bx, base - 6, 40, 6, col);
+    dome(bx + 10, base - 6, 6, col);
+    px(bx + 26, base - 17, 2, 17, col);
+    dome(bx + 27, base - 17, 2.5, col);
+    px(bx + 34, base - 11, 16, 11, col);
+    dome(bx + 42, base - 11, 5, col);
+  }
 }
 function mountain(x, base, w, h, col) {
   ctx.fillStyle = col;
@@ -54,23 +173,30 @@ function mountain(x, base, w, h, col) {
   ctx.fillStyle = 'rgba(255,220,160,0.07)';
   ctx.beginPath(); ctx.moveTo(x + w / 2, base - h); ctx.lineTo(x + w, base); ctx.lineTo(x + w * 0.6, base); ctx.closePath(); ctx.fill();
 }
-function dunes(off, base, col) {
-  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, VH);
+function dunes(off, base, col, rim) {
+  const pts = [];
   for (let x = 0; x <= VW; x += 6) {
-    const y = base + Math.sin((x + off) * 0.013) * 12 + Math.sin((x + off) * 0.005 + 2) * 8;
-    ctx.lineTo(x, y);
+    pts.push([x, base + Math.sin((x + off) * 0.013) * 12 + Math.sin((x + off) * 0.005 + 2) * 8]);
   }
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(0, VH);
+  for (const p of pts) ctx.lineTo(p[0], p[1]);
   ctx.lineTo(VW, VH); ctx.closePath(); ctx.fill();
+  if (rim) {
+    ctx.strokeStyle = rim; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) { if (i) ctx.lineTo(pts[i][0], pts[i][1]); else ctx.moveTo(pts[i][0], pts[i][1]); }
+    ctx.stroke();
+  }
 }
 function drawInterior(t) {
-  px(0, 0, VW, VH, '#241a16');
   const g = ctx.createLinearGradient(0, 0, 0, VH);
-  g.addColorStop(0, '#1b1210'); g.addColorStop(0.6, '#2b1d17'); g.addColorStop(1, '#3a2619');
+  g.addColorStop(0, '#100a09'); g.addColorStop(0.5, '#241713'); g.addColorStop(1, '#3a241b');
   ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-  // muratura di fondo (parallasse lenta)
+  // filari di fondo (parallasse lenta)
   const off = -cam.x * 0.35;
   const bw = 32, bh = 16;
-  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  ctx.fillStyle = 'rgba(255,236,200,0.035)';
   for (let r = -1; r < VH / bh + 1; r++) {
     const y = r * bh;
     for (let c = -1; c < VW / bw + 2; c++) {
@@ -78,19 +204,25 @@ function drawInterior(t) {
       ctx.fillRect(x + (off % bw), y, bw - 1, bh - 1);
     }
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
   for (let r = 0; r < VH / bh + 1; r++) ctx.fillRect(0, r * bh, VW, 1);
-  // archi
+  /* nicchie a sesto acuto, alternate a paraste */
   const ax = -cam.x * 0.5;
   for (let i = 0; i < 8; i++) {
-    const x = ((i * 190 + ax) % (VW + 190) + VW + 190) % (VW + 190) - 95;
-    ctx.fillStyle = 'rgba(0,0,0,0.30)';
-    ctx.beginPath();
-    ctx.moveTo(x, 210); ctx.lineTo(x, 120);
-    ctx.quadraticCurveTo(x + 34, 78, x + 68, 120);
-    ctx.lineTo(x + 68, 210); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,190,120,0.05)';
-    ctx.fillRect(x + 6, 126, 56, 84);
+    const x = ((i * 176 + ax) % (VW + 176) + VW + 176) % (VW + 176) - 88;
+    const cx = x + 34;
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    pointedArch(cx, 96, 62, 212); ctx.fill();
+    const ng = ctx.createLinearGradient(0, 96, 0, 212);
+    ng.addColorStop(0, 'rgba(255,176,104,0.09)'); ng.addColorStop(1, 'rgba(255,140,70,0.02)');
+    ctx.fillStyle = ng;
+    pointedArch(cx, 100, 56, 212); ctx.fill();
+    ctx.strokeStyle = 'rgba(216,167,42,0.22)'; ctx.lineWidth = 1;
+    pointedArch(cx, 96, 62, 212); ctx.stroke();
+    /* parasta con bisello */
+    px(x + 66, 92, 10, 120, 'rgba(0,0,0,0.30)');
+    px(x + 66, 92, 2, 120, 'rgba(255,226,176,0.07)');
+    px(x + 64, 88, 14, 5, 'rgba(216,167,42,0.20)');
   }
 }
 
@@ -114,29 +246,50 @@ function drawTiles(t) {
 }
 function drawStone(x, y, c, r) {
   const top = !solidAt(c, r - 1);
-  px(x, y, TILE, TILE, C.stone);
-  px(x, y, TILE, 2, top ? C.stoneL : C.stoneD);
-  px(x, y + TILE - 2, TILE, 2, C.stoneD);
-  px(x, y, 1, TILE, 'rgba(255,255,255,0.06)');
-  px(x + TILE - 1, y, 1, TILE, 'rgba(0,0,0,0.25)');
-  // venature
+  const n = (c * 7 + r * 13) % 4;
+  const base = ['#8a6f4c', '#83684a', '#91744f', '#7d6345'][n];
+  px(x, y, TILE, TILE, base);
+  /* malta: due filari sfalsati come nella muratura originale */
+  const sh = (r % 2) ? 8 : 0;
+  px(x, y + 7, TILE, 1, C.stoneD);
+  px(x, y + TILE - 1, TILE, 1, C.stoneD);
+  px(x + ((8 + sh) % TILE), y, 1, 7, C.stoneD);
+  px(x + (sh % TILE), y + 8, 1, 8, C.stoneD);
+  /* biselli: luce in alto a sinistra, ombra in basso a destra */
+  px(x, y, TILE, 1, 'rgba(255,236,190,0.16)');
+  px(x, y, 1, TILE, 'rgba(255,236,190,0.08)');
+  px(x, y + TILE - 1, TILE, 1, 'rgba(0,0,0,0.34)');
+  px(x + TILE - 1, y, 1, TILE, 'rgba(0,0,0,0.26)');
+  /* venature e scheggiature */
   const seed = (c * 7 + r * 13) % 5;
   px(x + 2 + seed, y + 5 + (seed % 3), 3, 1, C.stoneD);
   px(x + 8 - seed, y + 11, 2, 1, C.stoneD);
-  if (top) { px(x, y, TILE, 1, '#c9a06a'); }
+  px(x + 3 + ((seed * 3) % 6), y + 13, 1, 1, 'rgba(255,240,200,0.14)');
+  if (top) { px(x, y, TILE, 1, '#d8b078'); px(x, y + 1, TILE, 1, 'rgba(255,222,160,0.22)'); }
 }
 function drawBrick(x, y, c, r) {
-  px(x, y, TILE, TILE, C.brick);
-  px(x, y, TILE, 1, C.brickL);
-  px(x, y + 7, TILE, 1, C.brickD);
-  px(x + ((r % 2) ? 4 : 11), y, 1, 7, C.brickD);
-  px(x + ((r % 2) ? 11 : 4), y + 8, 1, 8, C.brickD);
+  px(x, y, TILE, TILE, '#4e3626');            // letto di malta
+  const off = (r % 2) ? 8 : 0;
+  for (let i = -1; i < 3; i++) {
+    const bx = x + i * 8 + off;
+    if (bx >= x + TILE || bx + 7 <= x) continue;
+    for (const [by, bh] of [[y + 1, 5], [y + 9, 5]]) {
+      px(bx + 1, by, 6, bh, C.brick);
+      px(bx + 1, by, 6, 1, C.brickL);
+      px(bx + 1, by + bh - 1, 6, 1, C.brickD);
+      if (((c + r + i) & 3) === 0) px(bx + 3, by + 2, 2, 1, 'rgba(0,0,0,0.22)');
+    }
+  }
   px(x, y + TILE - 1, TILE, 1, C.brickD);
 }
 function drawSlab(x, y) {
   px(x, y, TILE, TILE, '#6f6a5c');
-  px(x, y, TILE, 2, '#948d7a');
-  px(x, y + TILE - 2, TILE, 2, '#4a463c');
+  px(x, y, TILE, 2, '#9c9482');
+  px(x, y + 2, TILE, 1, 'rgba(0,0,0,0.20)');
+  px(x, y + TILE - 2, TILE, 2, '#453f36');
+  px(x + 1, y + 6, TILE - 2, 1, 'rgba(255,255,255,0.05)');
+  px(x, y, 1, TILE, 'rgba(0,0,0,0.22)');
+  px(x + TILE - 1, y, 1, TILE, 'rgba(0,0,0,0.16)');
 }
 function drawSpikeRow(x, y, dir) {
   const base = dir > 0 ? y + TILE : y;
@@ -171,12 +324,22 @@ function drawPortcullis(x, y, g, r) {
   }
   const lift = isTop ? 0 : Math.round(anim * TILE);
   const yy = y - lift;
-  px(x, yy, TILE, TILE, 'rgba(0,0,0,0)');
-  px(x, yy, 2, TILE, '#4a3220');
-  px(x + TILE - 2, yy, 2, TILE, '#4a3220');
-  for (let i = 0; i < 3; i++) px(x + 3 + i * 4, yy, 2, TILE, '#7d6a4a');
-  px(x, yy + 2, TILE, 2, '#5c4a2c');
-  px(x, yy + TILE - 4, TILE, 3, '#5c4a2c');
+  /* battenti laterali in legno */
+  px(x, yy, 2, TILE, '#3a2818');
+  px(x + TILE - 2, yy, 2, TILE, '#3a2818');
+  /* barre di ferro con bisello */
+  for (let i = 0; i < 3; i++) {
+    const bx = x + 3 + i * 4;
+    px(bx, yy, 2, TILE, '#5a6068');
+    px(bx, yy, 1, TILE, '#8b95a3');
+    px(bx + 1, yy, 1, TILE, '#3a3f47');
+  }
+  /* traverse con rivetti */
+  for (const ry of [2, TILE - 5]) {
+    px(x, yy + ry, TILE, 3, '#4a5058');
+    px(x, yy + ry, TILE, 1, '#7d8794');
+    for (let i = 0; i < 3; i++) px(x + 4 + i * 4, yy + ry + 1, 1, 1, C.steel);
+  }
   if (anim > 0 && anim < 1) { px(x, y + TILE - 1, TILE, 1, 'rgba(255,220,150,0.2)'); }
   if (isTop) ctx.restore();
 }
@@ -427,6 +590,11 @@ function drawPrince(t) {
   const p = player;
   if (p.iframes > 0 && Math.floor(t * 18) % 2 === 0 && p.state !== 'dead') return;
   const x = Math.round(p.x - cam.x + p.w / 2), y = Math.round(p.y + p.h);
+  /* ombra di contatto: ancora il personaggio al terreno */
+  if (p.grounded && p.state !== 'hang' && p.state !== 'climb') {
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath(); ctx.ellipse(x, y - 1, 7, 2, 0, 0, 6.2832); ctx.fill();
+  }
   ctx.save();
   ctx.translate(x, y);
   if (p.facing < 0) ctx.scale(-1, 1);
@@ -474,6 +642,10 @@ function torso() {
   px(-4, -14, 8, 2, C.sash);
   px(-4, -14, 8, 1, C.sashD);
   px(2, -20, 2, 11, C.tunicD);
+  /* piega del tessuto e luce di bordo */
+  px(-4, -20, 1, 11, 'rgba(255,255,255,0.22)');
+  px(-3, -11, 6, 1, 'rgba(0,0,0,0.22)');
+  px(-6, -13, 2, 5, C.sashD);            // falda della fascia
 }
 function poseGround(p) {
   const run = p.state === 'run' || Math.abs(p.vx) > 6;
@@ -602,44 +774,79 @@ function drawVignette() {
 
 /* ---------------- HUD ---------------- */
 function drawHeart(x, y, full) {
-  ctx.fillStyle = full ? '#e04a4a' : '#4a2030';
+  ctx.fillStyle = full ? '#d0342c' : '#3a1a24';
   ctx.beginPath();
-  ctx.moveTo(x, y + 4);
-  ctx.lineTo(x - 5, y - 1); ctx.arc(x - 2.5, y - 1, 2.6, Math.PI, 0);
-  ctx.arc(x + 2.5, y - 1, 2.6, Math.PI, 0);
-  ctx.lineTo(x, y + 4);
+  ctx.moveTo(x, y + 5);
+  ctx.lineTo(x - 5, y); ctx.arc(x - 2.5, y, 2.6, Math.PI, 0);
+  ctx.arc(x + 2.5, y, 2.6, Math.PI, 0);
+  ctx.lineTo(x, y + 5);
   ctx.fill();
-  if (full) px(x - 4, y - 2, 2, 1, '#ff8a8a');
+  if (full) {
+    px(x - 4, y - 1, 2, 1, '#ff8f7a');
+    px(x - 3, y + 2, 1, 2, 'rgba(255,150,130,0.55)');
+  } else {
+    px(x - 4, y - 1, 2, 1, 'rgba(255,255,255,0.07)');
+  }
+  px(x - 5, y + 4, 10, 1, 'rgba(0,0,0,0.35)');
 }
 function drawHourglass(x, y, frac) {
-  px(x, y, 14, 2, '#d8a55e');
-  px(x, y + 12, 14, 2, '#d8a55e');
-  ctx.fillStyle = '#d8a55e';
-  ctx.beginPath(); ctx.moveTo(x + 1, y + 2); ctx.lineTo(x + 13, y + 2); ctx.lineTo(x + 7, y + 7); ctx.closePath(); ctx.fill();
+  px(x, y, 14, 2, ORN.gold);
+  px(x, y + 12, 14, 2, ORN.gold);
+  px(x, y, 1, 14, ORN.goldD); px(x + 13, y, 1, 14, ORN.goldD);
+  ctx.fillStyle = 'rgba(170,210,255,0.10)';
+  ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + 12, y + 2); ctx.lineTo(x + 7, y + 7); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x + 2, y + 12); ctx.lineTo(x + 12, y + 12); ctx.lineTo(x + 7, y + 7); ctx.closePath(); ctx.fill();
-  const bw = 54;
-  px(x + 18, y + 2, bw, 9, '#1b1020');
-  const col = frac > 0.3 ? '#ffd75e' : frac > 0.15 ? '#ff9c3b' : '#e04a4a';
-  px(x + 18, y + 2, Math.max(1, bw * frac), 9, col);
-  px(x + 18, y + 2, Math.max(1, bw * frac), 2, 'rgba(255,255,255,0.35)');
-  rectO(x + 17.5, y + 1.5, bw + 1, 10, '#b8863b');
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + 12, y + 2); ctx.lineTo(x + 7, y + 7); ctx.closePath();
+  ctx.clip(); px(x + 2, y + 2 + 5 * (1 - frac), 10, 5 * frac + 1, '#e8c060');
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(x + 2, y + 12); ctx.lineTo(x + 12, y + 12); ctx.lineTo(x + 7, y + 7); ctx.closePath();
+  ctx.clip(); px(x + 2, y + 12 - 5 * (1 - frac), 10, 5 * (1 - frac), '#e8c060');
+  ctx.restore();
+  if (frac > 0) px(x + 7, y + 6, 1, 3, 'rgba(232,192,96,0.75)');
+}
+/* Tacca d'angolo per le caselle incorniciate. */
+function goldCorners(x, y, w, h, col) {
+  for (const [cx, cy] of [[x, y], [x + w - 3, y], [x, y + h - 3], [x + w - 3, y + h - 3]]) {
+    px(cx, cy, 3, 1, col); px(cx, cy, 1, 3, col);
+  }
 }
 function drawHUD(t) {
-  px(0, 0, VW, 22, 'rgba(10,6,16,0.82)');
-  px(0, 22, VW, 1, '#6b4a1a');
+  px(0, 0, VW, 24, 'rgba(8,5,14,0.86)');
+  px(0, 24, VW, 1, ORN.goldD);
+  px(0, 25, VW, 1, 'rgba(0,0,0,0.55)');
+  for (let i = 0; i < VW; i += 8) px(i + ((Math.floor(t * 2) % 2) ? 0 : 4), 22, 4, 2, 'rgba(216,167,42,0.22)');
   ctx.font = 'bold 10px "Courier New", monospace';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   for (let i = 0; i < player.maxHp; i++) drawHeart(12 + i * 13, 11, i < player.hp);
-  ctx.fillStyle = '#c8b285';
+  ctx.fillStyle = ORN.gold;
   ctx.fillText('x' + Game.lives, 12 + player.maxHp * 13 + 4, 11);
+  /* nome del capitolo tra due filetti */
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd75e';
+  ctx.fillStyle = ORN.goldL;
   ctx.fillText(world.name, VW / 2, 11);
+  const nw = ctx.measureText(world.name).width;
+  px(VW / 2 - nw / 2 - 26, 11, 20, 1, ORN.goldD);
+  px(VW / 2 + nw / 2 + 6, 11, 20, 1, ORN.goldD);
+  ornDiamond(VW / 2 - nw / 2 - 30, 11, ORN.goldD);
+  ornDiamond(VW / 2 + nw / 2 + 30, 11, ORN.goldD);
+  /* clessidra + barra del tempo incorniciata */
   drawHourglass(VW - 84, 5, clamp(Game.timeLeft / (world.time || 1), 0, 1));
+  const bw = 54, bx = VW - 66, by = 7;
+  const frac = clamp(Game.timeLeft / (world.time || 1), 0, 1);
+  px(bx, by, bw, 9, '#160c1a');
+  const col = frac > 0.3 ? '#ffd75e' : frac > 0.15 ? '#ff9c3b' : '#e04a4a';
+  px(bx, by, Math.max(1, bw * frac), 9, col);
+  px(bx, by, Math.max(1, bw * frac), 2, 'rgba(255,255,255,0.30)');
+  for (let i = 0; i < bw; i += 6) px(bx + i, by + 7, 3, 1, 'rgba(0,0,0,0.25)');
+  rectO(bx - 1.5, by - 1.5, bw + 3, 12, ORN.goldD);
+  goldCorners(bx - 2, by - 2, bw + 4, 14, ORN.gold);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#e8d9b0';
+  ctx.fillStyle = ORN.cream;
   ctx.fillText(String(Game.score).padStart(6, '0'), VW - 100, 11);
+  goldCorners(VW - 148, 4, 52, 15, 'rgba(216,167,42,0.5)');
   ctx.textAlign = 'left';
   if (player.guardBreak > 0) {
     ctx.fillStyle = '#ff9c3b'; ctx.textAlign = 'center';
@@ -656,53 +863,78 @@ const CONTROLS = [
   ['SPAZIO / Z', 'salta'],
   ['SHIFT', 'corri'],
   ['GIÙ / S', 'bordino, carponi'],
-  ['X / J', 'attacca (da fermo = para)'],
+  ['X / J', 'attacca, para se fermo'],
   ['P', 'pausa'],
   ['M', 'audio on/off'],
 ];
 function drawControls(cx, y, size) {
-  const lh = size + 4, cols = [cx - 176, cx + 12];
+  const lh = size + 4, cols = [cx - 160, cx + 12];
   ctx.font = size + 'px "Courier New", monospace';
   for (let i = 0; i < CONTROLS.length; i++) {
     const c = cols[i < 4 ? 0 : 1], yy = y + (i % 4) * lh;
     ctx.textAlign = 'right'; ctx.fillStyle = '#c8b285';
-    ctx.fillText(CONTROLS[i][0], c + 62, yy);
+    ctx.fillText(CONTROLS[i][0], c + 50, yy);
     ctx.textAlign = 'left'; ctx.fillStyle = '#7d6f52';
-    ctx.fillText(CONTROLS[i][1], c + 70, yy);
+    ctx.fillText(CONTROLS[i][1], c + 56, yy);
   }
   ctx.textAlign = 'center';
 }
 function drawTitle(t) {
-  drawSky(t);
   const cx = VW / 2;
-  ctx.fillStyle = 'rgba(8,4,14,0.72)';
-  ctx.fillRect(0, 0, VW, VH);
-  // arco del tempio
-  ctx.fillStyle = '#120a1c';
-  ctx.fillRect(cx - 176, 52, 352, 132);
-  ctx.beginPath(); ctx.moveTo(cx - 176, 52); ctx.quadraticCurveTo(cx, -46, cx + 176, 52); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#b8863b'; ctx.lineWidth = 3;
-  ctx.strokeRect(cx - 176, 52, 352, 132);
-  ctx.beginPath(); ctx.moveTo(cx - 176, 52); ctx.quadraticCurveTo(cx, -46, cx + 176, 52); ctx.stroke();
-  ctx.strokeStyle = '#ffd75e'; ctx.lineWidth = 1;
-  ctx.strokeRect(cx - 171, 57, 342, 122);
-  for (let i = 0; i < 11; i++) { px(cx - 160 + i * 29, 64, 22, 5, i % 2 ? '#2f5fae' : '#b8863b'); }
+  /* cielo notturno dietro la cornice */
+  const bg = ctx.createLinearGradient(0, 0, 0, VH);
+  bg.addColorStop(0, '#0b0722'); bg.addColorStop(0.55, '#1b1038'); bg.addColorStop(1, '#3a1c2c');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, VW, VH);
+  ensureStars();
+  for (const s of stars) {
+    const a = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.3 + s.t));
+    px(s.x, s.y * 1.5, s.s, s.s, 'rgba(255,244,214,' + (0.2 + 0.55 * a).toFixed(2) + ')');
+  }
+  ctx.fillStyle = 'rgba(6,3,12,0.62)'; ctx.fillRect(0, 0, VW, VH);
+
+  const p = ornateFrame(22, 14, VW - 44, 176, ORN.navyD);
+
+  /* finestra ad arco con il palazzo del sultano */
+  ctx.save();
+  pointedArch(cx, 30, 196, 116);
+  ctx.clip();
+  const ag = ctx.createLinearGradient(0, 30, 0, 116);
+  ag.addColorStop(0, '#241a6e'); ag.addColorStop(0.6, '#5a2f6a'); ag.addColorStop(1, '#b06a38');
+  ctx.fillStyle = ag; ctx.fillRect(cx - 100, 30, 200, 86);
+  for (const s of stars) {
+    if (s.y * 60 > 78) continue;
+    const a = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.6 + s.t));
+    px(cx - 96 + (s.x * 0.42) % 192, 32 + (s.y * 58) % 60, 1, 1, 'rgba(255,246,220,' + (0.25 + 0.6 * a).toFixed(2) + ')');
+  }
+  ctx.fillStyle = 'rgba(242,226,176,0.12)';
+  ctx.beginPath(); ctx.arc(cx + 62, 52, 13, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#f2e2b0';
+  ctx.beginPath(); ctx.arc(cx + 62, 52, 7, 0, 6.2832); ctx.fill();
+  drawPalace(cx, 104, '#331952');
+  px(cx - 100, 104, 200, 12, '#1a0d2c');
+  for (let i = 0; i < 9; i++) px(cx - 84 + i * 21, 106, 3, 3, 'rgba(255,196,110,0.6)');
+  for (let i = 0; i < 5; i++) px(cx - 24 + i * 12, 96, 2, 3, 'rgba(255,206,130,0.5)');
+  ctx.restore();
+  /* bordo oro dell'arco + chiavi di volta */
+  ctx.strokeStyle = ORN.gold; ctx.lineWidth = 2;
+  pointedArch(cx, 30, 196, 116); ctx.stroke();
+  ctx.strokeStyle = ORN.goldD; ctx.lineWidth = 1;
+  pointedArch(cx, 33, 190, 116); ctx.stroke();
+  ornCorner(cx - 5, 26);
+
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd75e';
-  ctx.font = 'bold 30px "Courier New", monospace';
-  ctx.fillText('PRINCE OF PERSIA', cx, 100);
-  ctx.fillStyle = '#e8d9b0';
-  ctx.font = 'bold 12px "Courier New", monospace';
-  ctx.fillText('— LE SABBIE DEL TEMPO —', cx, 124);
-  ctx.font = '9px "Courier New", monospace';
-  ctx.fillStyle = '#9c8f6e';
-  ctx.fillText('appenditi ai bordi, risali, schiva le punte', cx, 144);
-  ctx.fillText('e batti le guardie a colpi di scimitarra', cx, 156);
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.font = 'bold 29px "Courier New", monospace';
+  ctx.fillText('PRINCE OF PERSIA', cx + 2, 141);
+  ctx.fillStyle = ORN.goldL;
+  ctx.fillText('PRINCE OF PERSIA', cx, 139);
+  ctx.fillStyle = ORN.cream; ctx.font = 'bold 11px "Courier New", monospace';
+  ctx.fillText('— LE SABBIE DEL TEMPO —', cx, 157);
   if (Math.floor(t * 2) % 2 === 0) {
     ctx.fillStyle = '#fff3b0'; ctx.font = 'bold 12px "Courier New", monospace';
-    ctx.fillText('PREMI  ENTER  PER  INIZIARE', cx, 176);
+    ctx.fillText('PREMI  ENTER  PER  INIZIARE', cx, 174);
   }
-  drawControls(cx, 200, 8);
+  drawControls(cx, 210, 8);
   ctx.textAlign = 'left';
 }
 function drawBanner() {
@@ -719,13 +951,15 @@ function drawBanner() {
   ctx.textAlign = 'left';
 }
 function drawPause() {
-  ctx.fillStyle = 'rgba(6,4,10,0.78)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(6,4,10,0.8)'; ctx.fillRect(0, 0, VW, VH);
+  const p = ornateFrame(36, 34, VW - 72, 188, ORN.navyD);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd75e'; ctx.font = 'bold 24px "Courier New", monospace';
-  ctx.fillText('PAUSA', VW / 2, VH / 2 - 44);
-  ctx.fillStyle = '#c8b285'; ctx.font = '9px "Courier New", monospace';
-  ctx.fillText('P per riprendere   R per ricominciare dal checkpoint', VW / 2, VH / 2 - 26);
-  drawControls(VW / 2, VH / 2, 8);
+  ctx.fillStyle = ORN.goldL; ctx.font = 'bold 24px "Courier New", monospace';
+  ctx.fillText('PAUSA', VW / 2, p.y + 26);
+  px(VW / 2 - 60, p.y + 34, 120, 1, ORN.goldD);
+  ctx.fillStyle = ORN.cream; ctx.font = '9px "Courier New", monospace';
+  ctx.fillText('P per riprendere   R per ricominciare dal checkpoint', VW / 2, p.y + 48);
+  drawControls(VW / 2, p.y + 68, 8);
   ctx.textAlign = 'left';
 }
 /* Titoli di morte: il titolo varia con la causa, la riga sotto resta la causa. */
@@ -752,34 +986,38 @@ function fitBold(text, max, from, min) {
   ctx.font = 'bold ' + s + 'px "Courier New", monospace';
 }
 function drawGameOver(t) {
-  ctx.fillStyle = 'rgba(10,4,14,0.86)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(10,4,14,0.88)'; ctx.fillRect(0, 0, VW, VH);
+  const p = ornateFrame(40, 52, VW - 80, 152, '#2a0e18');
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#e04a4a';
-  fitBold(deathTitle(player.deathKind), VW - 28, 34, 20);
-  ctx.fillText(deathTitle(player.deathKind), VW / 2, VH / 2 - 34);
-  ctx.fillStyle = '#c8b285'; ctx.font = '10px "Courier New", monospace';
-  ctx.fillText(Game.deathReason, VW / 2, VH / 2 - 10);
-  ctx.fillStyle = '#e8d9b0'; ctx.font = '12px "Courier New", monospace';
-  ctx.fillText('PUNTEGGO ' + Game.score, VW / 2, VH / 2 + 14);
+  ctx.fillStyle = '#ff6a5a';
+  fitBold(deathTitle(player.deathKind), p.w - 24, 32, 18);
+  ctx.fillText(deathTitle(player.deathKind), VW / 2, p.y + 40);
+  px(VW / 2 - 70, p.y + 50, 140, 1, ORN.goldD);
+  ctx.fillStyle = ORN.cream; ctx.font = '10px "Courier New", monospace';
+  ctx.fillText(Game.deathReason, VW / 2, p.y + 68);
+  ctx.fillStyle = ORN.goldL; ctx.font = '12px "Courier New", monospace';
+  ctx.fillText('PUNTEGGO ' + Game.score, VW / 2, p.y + 92);
   if (Math.floor(t * 2) % 2 === 0) {
     ctx.fillStyle = '#fff3b0';
-    ctx.fillText('ENTER PER RIPROVARE', VW / 2, VH / 2 + 40);
+    ctx.fillText('ENTER PER RIPROVARE', VW / 2, p.y + 118);
   }
   ctx.textAlign = 'left';
 }
 function drawWin(t) {
-  ctx.fillStyle = 'rgba(10,8,20,0.86)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(10,8,20,0.88)'; ctx.fillRect(0, 0, VW, VH);
+  const p = ornateFrame(40, 46, VW - 80, 164, ORN.navyD);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd75e'; ctx.font = 'bold 26px "Courier New", monospace';
-  ctx.fillText('LA PRINCIPESSA E\' TUA', VW / 2, VH / 2 - 44);
-  ctx.fillStyle = '#5ee06a'; ctx.font = '11px "Courier New", monospace';
-  ctx.fillText('Le sabbie si sono fermate. Il regno e\' salvo.', VW / 2, VH / 2 - 20);
-  ctx.fillStyle = '#e8d9b0'; ctx.font = '12px "Courier New", monospace';
-  ctx.fillText('PUNTEGGO ' + Game.score, VW / 2, VH / 2 + 6);
-  ctx.fillText('TEMPO RESIDUO ' + Math.ceil(Game.timeLeft) + 's', VW / 2, VH / 2 + 24);
+  ctx.fillStyle = ORN.goldL; ctx.font = 'bold 24px "Courier New", monospace';
+  ctx.fillText('LA PRINCIPESSA E\' TUA', VW / 2, p.y + 34);
+  px(VW / 2 - 80, p.y + 44, 160, 1, ORN.goldD);
+  ctx.fillStyle = '#8ee08a'; ctx.font = '10px "Courier New", monospace';
+  ctx.fillText('Le sabbie si sono fermate. Il regno e\' salvo.', VW / 2, p.y + 62);
+  ctx.fillStyle = ORN.cream; ctx.font = '12px "Courier New", monospace';
+  ctx.fillText('PUNTEGGO ' + Game.score, VW / 2, p.y + 90);
+  ctx.fillText('TEMPO RESIDUO ' + Math.ceil(Game.timeLeft) + 's', VW / 2, p.y + 108);
   if (Math.floor(t * 2) % 2 === 0) {
     ctx.fillStyle = '#fff3b0';
-    ctx.fillText('ENTER PER RIGIOCARE', VW / 2, VH / 2 + 52);
+    ctx.fillText('ENTER PER RIGIOCARE', VW / 2, p.y + 136);
   }
   ctx.textAlign = 'left';
 }

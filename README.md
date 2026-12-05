@@ -7,6 +7,30 @@ su canvas. Nessuna immagine esterna: tutta la grafica e l'audio sono procedurali
 
 ![Title screen](docs/screenshots/title.png)
 
+## Grafica
+
+Tutto e' disegnato a runtime con primitive canvas, senza asset. Il livello visivo
+e' ispirato alle cornici dell'originale (blu oltremare, rosso lacca, oro):
+
+- **cornice persiana** (`ornateFrame`): banda a motivi alternati - celle blu con
+  stella a quattro punte e celle rosse con rombo - piu' angoli d'oro. Unica
+  funzione usata da title, pausa, game over e vittoria.
+- **arco a sesto acuto** (`pointedArch`): finestra della title screen con la
+  sagoma del palazzo del sultano (cupole e minareti) e, nei corridoi, nicchie
+  a sesto acuto con paraste e luce calda.
+- **muratura vera** (`drawStone`/`drawBrick`): filari sfalsati con malta, bisello
+  chiaro in alto a sinistra, ombra in basso a destra e variante deterministica
+  per tile (nessun flicking).
+- **fondale esterno stratificato**: cielo a quattro fermate, fascia lattea, luna
+  con alone e crateri, skyline di cupole in lontananza, piramidi, dune con
+  filetto di luce sulla cresta - il tutto con parallasse a velocita' diverse.
+- **cancello in ferro** con barre bisellate e traverse rivettate, che sparisce
+  verso l'alto su due tile.
+- **HUD ornata**: filetto d'oro con dentini, nome del capitolo tra due rombi,
+  clessidra con sabbia che scorre, barra del tempo e punteggio incorniciati.
+- **ombre di contatto** sotto il principe e i nemici: i personaggi appoggiano
+  davvero a terra.
+
 ## Le tre ambientazioni
 
 | | |
@@ -39,7 +63,7 @@ Quattro stati veri e propri (`Game.screen`) piu' due overlay:
 
 | stato | contenuto |
 |---|---|
-| `title` | cornice a arco, titolo, sottotitolo, legenda comandi, `ENTER` |
+| `title` | cornice ornata con finestra a sesto acuto sul palazzo, titolo, sottotitolo, legenda comandi, `ENTER` |
 | `play` | il capitolo in corso + HUD (cuori, vite, nome, punteggio, clessidra) |
 | `gameover` | titolo variabile per causa + causa + punteggio + `ENTER` |
 | `win` | "LA PRINCIPESSA E' TUA", capitolo, punteggio, tempo residuo |
